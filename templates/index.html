@@ -1,0 +1,262 @@
+  <!DOCTYPE html>
+<html lang="en">
+<head>
+   {% load static %} 
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meme</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="./css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+
+   
+    
+</head>
+<body class="bg-violet-200 h-screen px-10 pb-11">
+
+    <h1 class="text-center  font-extrabold text-[34px] sm:text-34px] my-7 italic text-[#611761] ">Meme Generator</h1>
+
+
+    <div class="flex justify-center flex-wrap gap-6  pb-5  ">
+
+        <div class="w-full max-w-lg h-auto bg-white rounded-xl shadow-xl p-4 ">
+            <h3 class="text-[22px] md:text-[25px]  text-[#611761] font-bold mb-3">Preview</h3>
+
+            <div id="meme-preview-container"class="relative bg-gray-200 flex items-center justify-center overflow-hidden sm:h-[25vh] md:h-[50vh]">
+                <img id="meme-preview" src="" alt="Meme preview" class="object-contain w-full h-full hidden">
+            <div id="text-container" class="absolute w-full h-full top-0 left-0 "></div>
+                <p id="default-text" class="text-[#611761bf] text-center px-2">Your meme will appear here</p>
+            </div>
+        </div>
+
+        <div class="w-[600px]  h-auto bg-white rounded-xl shadow-xl p-4">
+
+            <h3 class="text-[25px] font-bold mb-3 text-[#611761]">Controls</h3>
+            
+            <button onclick="document.getElementById('image-upload').click()"
+                    class="bg-[#611761] text-white font-semibold  rounded-md p-2 w-full mb-3">
+                Upload Image
+            </button>
+            <input type="file" id="image-upload" accept="image/*" class="hidden">
+
+
+            <button id="load-meme" class="bg-[#611761] text-white font-semibold rounded-md p-2 w-full mb-3">
+                Load Random Meme
+            </button>
+
+
+            <label for="top-text" class="block text-sm font-medium text-gray-700 mb-1">Top Text</label>
+            <input type="text" id="top-text" placeholder="Enter top text" class="w-full px-3 py-2 border rounded mb-2">
+
+            <label for="middle-text" class="block text-sm font-medium text-gray-700 mb-1  ">Middle Text (drag to position)</label>
+            <div class="flex space-x-2 pb-2 ">
+                    <input type="text" id="middle-text" placeholder="Enter middle text" class="flex-1 px-3  border rounded">
+                        <button id="add-middle-text" class="bg-[#6c286c] text-white px-3 py-2 rounded hover:bg-[#611761] font-bold ">
+                           +
+                        </button>
+                        
+                         <button id="delete-middle-text" class="bg-[#6c286c] text-white px-3 py-2 rounded hover:bg-[#611761] font-bold ">
+                           delete
+                        </button>
+            </div>
+
+            <label for="bottom-text" class="block text-sm font-medium text-gray-700 mb-1">Bottom Text</label>
+            <input type="text" id="bottom-text" placeholder="Enter bottom text" class="w-full px-3 py-2 border rounded mb-2">
+
+            <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Text Color</label>
+                    <div class="flex space-x-2">
+                        <button data-color="white" class="color-option w-8 h-8 rounded-full bg-white border-2 border-gray-300 focus:ring-2 focus:ring-indigo-500"></button>
+                        <button data-color="yellow" class="color-option w-8 h-8 rounded-full bg-yellow-400 border-2 border-gray-300 focus:ring-2 focus:ring-indigo-500"></button>
+                        <button data-color="red" class="color-option w-8 h-8 rounded-full bg-red-500 border-2 border-gray-300 focus:ring-2 focus:ring-indigo-500"></button>
+                        <button data-color="black" class="color-option w-8 h-8 rounded-full bg-black border-2 border-gray-300 focus:ring-2 focus:ring-indigo-500"></button>
+                        <button data-color="green" class="color-option w-8 h-8 rounded-full bg-green-700 border-2 border-gray-300 focus:ring-2 focus:ring-indigo-500"></button>
+
+                    </div>
+            </div>
+
+            <button id="download-btn" class="w-full bg-[#611761] text-white px-4 py-3 rounded hover:bg-[#451945] transition flex items-center justify-center 
+                        "> Download Meme
+            </button>
+
+
+
+        </div>
+
+    </div>
+
+
+    
+
+    <script>
+    document.getElementById("load-meme").addEventListener("click", function () {
+        fetch("{% url 'meme:random_meme' %}")
+            .then(response => response.json())
+            .then(data => {
+                if (data.url) {
+                    const img = document.getElementById("meme-preview");
+                    const defaultText = document.getElementById("default-text");
+
+                    img.src = data.url;
+                    img.alt = data.name;
+                    img.classList.remove("hidden");
+
+                    // Hide the default text
+                    defaultText.classList.add("hidden");
+                }
+            })
+            .catch(error => console.error("Error loading meme:", error));
+    });
+</script>
+    <script>
+  const imageUpload = document.getElementById('image-upload');
+  const memePreview = document.getElementById('meme-preview');
+  const previewContainer = document.getElementById('meme-preview-container');
+  const textContainer = document.getElementById('text-container');
+  const defaultText = document.getElementById('default-text');
+
+  const topInput = document.getElementById('top-text');
+  const middleInput = document.getElementById('middle-text');
+  const bottomInput = document.getElementById('bottom-text');
+
+  let textColor = 'white';
+
+  // Show uploaded image
+  imageUpload.addEventListener('change', function () {
+    const file = this.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        memePreview.src = e.target.result;
+        memePreview.classList.remove('hidden');
+        defaultText.classList.add('hidden');
+        updateTopText();
+        updateBottomText();
+      };
+      reader.readAsDataURL(file);
+    }
+  });
+
+  // Update Top Text
+  function updateTopText() {
+    let topTextEl = document.getElementById('top-text-el');
+    if (!topTextEl) {
+      topTextEl = document.createElement('p');
+      topTextEl.id = 'top-text-el';
+      topTextEl.className = 'absolute top-2 w-full text-center font-bold text-xl pointer-events-none overflow-hidden break-words ';
+      textContainer.appendChild(topTextEl);
+    }
+    topTextEl.textContent = topInput.value;
+    topTextEl.style.color = textColor;
+  }
+
+  topInput.addEventListener('input', updateTopText);
+
+  // Update Bottom Text
+  function updateBottomText() {
+    let bottomTextEl = document.getElementById('bottom-text-el');
+    if (!bottomTextEl) {
+      bottomTextEl = document.createElement('p');
+      bottomTextEl.id = 'bottom-text-el';
+      bottomTextEl.className = 'absolute bottom-2 w-full text-center font-bold text-xl pointer-events-none break-words';
+      textContainer.appendChild(bottomTextEl);
+    }
+    bottomTextEl.textContent = bottomInput.value;
+    bottomTextEl.style.color = textColor;
+  }
+
+  bottomInput.addEventListener('input', updateBottomText);
+
+  // Add Middle Text + Make Draggable
+  const addMiddleBtn = document.getElementById('add-middle-text');
+
+  addMiddleBtn.addEventListener('click', () => {
+    const middleText = middleInput.value.trim();
+    if (!middleText) return;
+
+    const midEl = document.createElement('p');
+    midEl.textContent = middleText;
+    midEl.className = 'absolute font-bold text-xl cursor-move';
+    midEl.style.top = '50%';
+    midEl.style.left = '50%';
+    midEl.style.transform = 'translate(-50%, -50%)';
+    midEl.style.color = textColor;
+    textContainer.appendChild(midEl);
+
+    makeDraggable(midEl);
+    middleInput.value = '';
+  });
+
+  function makeDraggable(el) {
+    let isDragging = false;
+    let offsetX, offsetY;
+
+    el.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      offsetX = e.offsetX;
+      offsetY = e.offsetY;
+    });
+
+    document.addEventListener('mousemove', (e) => {
+      if (isDragging) {
+        const parentRect = textContainer.getBoundingClientRect();
+        el.style.left = `${e.clientX - parentRect.left - offsetX}px`;
+        el.style.top = `${e.clientY - parentRect.top - offsetY}px`;
+        el.style.transform = 'translate(0, 0)';
+      }
+    });
+
+    document.addEventListener('mouseup', () => {
+      isDragging = false;
+    });
+  }
+
+  // Handle Color Selection
+  const colorButtons = document.querySelectorAll('.color-option');
+  colorButtons.forEach(button => {
+    button.addEventListener('click', () => {
+      textColor = button.dataset.color;
+
+      // Update top & bottom
+      const topEl = document.getElementById('top-text-el');
+      if (topEl) topEl.style.color = textColor;
+
+      const bottomEl = document.getElementById('bottom-text-el');
+      if (bottomEl) bottomEl.style.color = textColor;
+
+      // Update all middle texts
+      const mids = textContainer.querySelectorAll('p:not(#top-text-el):not(#bottom-text-el)');
+      mids.forEach(p => p.style.color = textColor);
+    });
+  });
+</script>
+<script>
+    const downloadButton = document.getElementById("download-btn");
+
+    downloadButton.addEventListener("click", () => {
+        const container = document.getElementById("meme-preview-container");
+
+        html2canvas(container, {
+            useCORS: true, // important for external image URLs
+            allowTaint: true,
+            backgroundColor: null, // preserves transparent background if any
+            scale: 2 // higher resolution
+        }).then(canvas => {
+            const link = document.createElement("a");
+            link.href = canvas.toDataURL("image/png");
+            link.download = "meme.png";
+            link.click();
+        }).catch(error => {
+            console.error("Download failed:", error);
+        });
+    });
+</script>
+
+
+
+   
+
+    
+</body>
+</html>
